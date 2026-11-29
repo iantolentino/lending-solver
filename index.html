@@ -32,51 +32,74 @@
 
   <div class="layout">
 
-    <section class="panel inputs" aria-labelledby="inputs-title">
-      <h2 id="inputs-title">Loan details</h2>
+    <section class="panel inputs" aria-label="Loan details">
 
-      <div class="field">
-        <label for="loanAmount"><span class="num">1</span>How much is the loan?</label>
-        <div class="input-wrap has-left">
-          <span class="affix left" aria-hidden="true">&#8369;</span>
-          <input type="number" id="loanAmount" class="input-lg" value="23000" min="0" step="100" inputmode="decimal">
-        </div>
-      </div>
-
-      <div class="field">
-        <span class="field-label" id="termLabel"><span class="num">2</span>How many months to pay?</span>
-        <div class="seg" role="group" aria-labelledby="termLabel" id="termPresets">
-          <button type="button" data-months="3" aria-pressed="true">3 mo</button>
-          <button type="button" data-months="6" aria-pressed="false">6 mo</button>
-          <button type="button" data-months="9" aria-pressed="false">9 mo</button>
-          <button type="button" data-months="12" aria-pressed="false">12 mo</button>
-        </div>
-        <div class="row2">
-          <div>
-            <label for="monthSelect" class="sub-label">Pick a month count</label>
-            <select id="monthSelect"></select>
-          </div>
-          <div>
-            <label for="months" class="sub-label">Or type your own</label>
-            <div class="input-wrap has-right">
-              <input type="number" id="months" value="3" min="1" max="120" step="1" inputmode="numeric" placeholder="e.g. 18">
-              <span class="affix right" aria-hidden="true">mo</span>
+      <!-- Step 1 -->
+      <div class="field step is-open" id="step1">
+        <button type="button" class="step-head" id="head1" aria-expanded="true" aria-controls="step1Body">
+          <span class="num">1</span><span class="q">How much is the loan?</span><span class="val" id="val1"></span><span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="step-body" id="step1Body">
+          <div class="quick">
+            <button type="button" class="chip chip-lg" id="loanChip" aria-pressed="true">&#8369;10,000</button>
+            <div class="input-wrap has-left grow">
+              <span class="affix left" aria-hidden="true">&#8369;</span>
+              <input type="number" id="loanAmount" class="input-lg" placeholder="Other" min="0" step="100" inputmode="decimal" aria-label="Other loan amount">
             </div>
           </div>
         </div>
       </div>
 
-      <div class="field">
-        <label for="interestRate"><span class="num">3</span>Interest rate per month</label>
-        <div class="input-wrap has-right">
-          <input type="number" id="interestRate" value="5.73" min="0" step="0.01" inputmode="decimal">
-          <span class="affix right" aria-hidden="true">% / mo</span>
+      <!-- Step 2 -->
+      <div class="field step" id="step2">
+        <button type="button" class="step-head" id="head2" aria-expanded="false" aria-controls="step2Body">
+          <span class="num">2</span><span class="q">How many months to pay?</span><span class="val" id="val2"></span><span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="step-body" id="step2Body" hidden>
+          <div class="seg" role="group" aria-label="Months to pay" id="termPresets">
+            <button type="button" data-months="1" aria-pressed="false">1 mo</button>
+            <button type="button" data-months="3" aria-pressed="true">3 mo</button>
+            <button type="button" data-months="6" aria-pressed="false">6 mo</button>
+            <button type="button" data-months="9" aria-pressed="false">9 mo</button>
+            <button type="button" data-months="12" aria-pressed="false">12 mo</button>
+            <button type="button" id="customTermBtn" aria-pressed="false">Custom</button>
+          </div>
+          <div class="input-wrap has-right" id="customTermWrap" hidden>
+            <input type="number" id="months" value="3" min="1" max="120" step="1" inputmode="numeric" placeholder="e.g. 18" aria-label="Number of months">
+            <span class="affix right" aria-hidden="true">mo</span>
+          </div>
         </div>
       </div>
 
-      <div class="field">
-        <label for="startDate"><span class="num">4</span>When does the loan start?</label>
-        <input type="date" id="startDate">
+      <!-- Step 3 -->
+      <div class="field step" id="step3">
+        <button type="button" class="step-head" id="head3" aria-expanded="false" aria-controls="step3Body">
+          <span class="num">3</span><span class="q">Interest rate per month</span><span class="val" id="val3"></span><span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="step-body" id="step3Body" hidden>
+          <div class="seg" role="group" aria-label="Interest rate" id="ratePresets">
+            <button type="button" data-rate="5" aria-pressed="false">5%</button>
+            <button type="button" data-rate="7" aria-pressed="true">7%</button>
+            <button type="button" data-rate="10" aria-pressed="false">10%</button>
+          </div>
+          <div class="input-wrap has-right">
+            <input type="number" id="interestRate" min="0" step="0.01" inputmode="decimal" placeholder="Other rate" aria-label="Other interest rate per month">
+            <span class="affix right" aria-hidden="true">% / mo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="field step" id="step4">
+        <button type="button" class="step-head" id="head4" aria-expanded="false" aria-controls="step4Body">
+          <span class="num">4</span><span class="q">When does the loan start?</span><span class="val" id="val4"></span><span class="chev" aria-hidden="true"></span>
+        </button>
+        <div class="step-body" id="step4Body" hidden>
+          <div class="quick">
+            <button type="button" class="chip" id="todayBtn" aria-pressed="true">Today</button>
+            <input type="date" id="startDate" class="grow" aria-label="Start date">
+          </div>
+        </div>
       </div>
 
       <div class="field sub">
@@ -89,7 +112,7 @@
       </div>
 
       <details class="adv">
-        <summary>More options</summary>
+        <summary>More options <span class="opt">(optional to edit)</span></summary>
 
         <div class="field">
           <span class="field-label" id="methodLabel">Interest method</span>
@@ -100,98 +123,111 @@
         </div>
 
         <div class="field">
-          <label for="feeRate">Processing fee</label>
-          <div class="input-wrap has-right">
-            <input type="number" id="feeRate" value="0" min="0" step="0.1" inputmode="decimal">
-            <span class="affix right" aria-hidden="true">% of loan</span>
+          <span class="field-label" id="feeLabel">Admin fee <span class="opt">(optional)</span></span>
+          <div class="quick">
+            <button type="button" class="chip" id="feeChip" aria-pressed="false">&#8369;50</button>
+            <div class="input-wrap has-left grow">
+              <span class="affix left" aria-hidden="true">&#8369;</span>
+              <input type="number" id="feeAmount" min="0" step="10" inputmode="decimal" placeholder="Other" aria-labelledby="feeLabel">
+            </div>
           </div>
+          <div class="hint">Charged one time only. It is added to the first month&rsquo;s payment.</div>
         </div>
       </details>
 
       <div class="error" id="error" role="alert"></div>
-      <button type="button" class="btn ghost" id="resetBtn">Start over</button>
+
+      <div class="copy-row">
+        <button type="button" class="btn primary" id="genBorrowerBtn">Create borrower copy</button>
+        <button type="button" class="btn" id="genImgBtn">Create my private copy</button>
+      </div>
+      <button type="button" class="btn danger" id="resetBtn">Start over</button>
     </section>
-
-    <div class="results">
-      <section class="panel slip" id="summary" aria-labelledby="summary-title" aria-live="polite">
-        <h2 id="summary-title">Summary</h2>
-
-        <div class="headline">
-          <div>
-            <div class="big-label">Monthly payment</div>
-            <div class="big" id="monthlyPayment">&#8369;0.00</div>
-          </div>
-          <div class="sub" id="termSub"></div>
-        </div>
-
-        <div class="stats">
-          <div class="stat"><div class="k">Total interest</div><div class="v interest" id="totalInterest">&#8369;0.00</div></div>
-          <div class="stat"><div class="k">Total repayment</div><div class="v" id="totalPayment">&#8369;0.00</div></div>
-          <div class="stat"><div class="k">Amount released</div><div class="v" id="netProceeds">&#8369;0.00</div></div>
-          <div class="stat"><div class="k">Effective rate</div><div class="v" id="effRate">0.00%</div></div>
-        </div>
-
-        <div class="bar-title">Where the repayment goes</div>
-        <div class="bar" id="bar" role="img" aria-label="Share of principal, interest and fees in total cost">
-          <span class="p" id="barP"></span><span class="i" id="barI"></span><span class="f" id="barF"></span>
-        </div>
-        <div class="legend">
-          <div><span class="sw" style="background:var(--principal)"></span>Principal <strong id="lgP"></strong></div>
-          <div><span class="sw" style="background:var(--interest)"></span>Interest <strong id="lgI"></strong></div>
-          <div id="lgFWrap"><span class="sw" style="background:var(--fee)"></span>Fee <strong id="lgF"></strong></div>
-        </div>
-
-        <div class="actions">
-          <button type="button" class="btn" id="copyBtn">Copy summary</button>
-          <span class="status" id="copyStatus" role="status"></span>
-        </div>
-      </section>
-
-      <section class="panel" aria-labelledby="image-title">
-        <h2 id="image-title">Send a payment schedule</h2>
-        <div class="actions first">
-          <button type="button" class="btn primary" id="genBorrowerBtn">Create borrower copy</button>
-          <button type="button" class="btn" id="genImgBtn">Create my private copy</button>
-          <button type="button" class="btn" id="saveImgBtn" hidden>Save picture</button>
-          <span class="status" id="imgStatus" role="status"></span>
-        </div>
-        <div class="img-preview" id="imgPreview" hidden>
-          <img id="scheduleImg" alt="Payment schedule with a blank status column">
-        </div>
-      </section>
-
-      <section class="panel ledger" aria-labelledby="schedule-title">
-        <h2 id="schedule-title">Full payment schedule</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Month</th>
-                <th scope="col">Due date</th>
-                <th scope="col">Payment</th>
-                <th scope="col">Interest</th>
-                <th scope="col">Principal</th>
-                <th scope="col">Balance</th>
-              </tr>
-            </thead>
-            <tbody id="scheduleBody"></tbody>
-            <tfoot id="scheduleFoot"></tfoot>
-          </table>
-        </div>
-      </section>
-    </div>
 
   </div>
 </div>
 
-<!-- Phone/tablet shortcut: keeps the monthly payment in view while editing -->
-<a class="dock" id="dock" href="#summary">
-  <span class="dock-text">
-    <span class="dock-label">Monthly payment</span>
-    <strong id="dockPay">&#8369;0.00</strong>
-  </span>
-  <span class="dock-go" aria-hidden="true">View &darr;</span>
-</a>
+<!-- Floating summary button -->
+<button type="button" class="dock" id="dock">Summary</button>
+
+<!-- Summary modal -->
+<div class="modal" id="summaryModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-head">
+      <h2 id="summary-title">Summary</h2>
+      <button type="button" class="close-btn" data-close aria-label="Close summary">&times;</button>
+    </div>
+    <div class="modal-body" aria-live="polite">
+
+      <div class="headline">
+        <div>
+          <div class="big-label">Monthly payment</div>
+          <div class="big" id="monthlyPayment">&#8369;0.00</div>
+        </div>
+        <div class="sub" id="termSub"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Total interest</div><div class="v interest" id="totalInterest">&#8369;0.00</div></div>
+        <div class="stat"><div class="k">Total repayment</div><div class="v" id="totalPayment">&#8369;0.00</div></div>
+        <div class="stat" id="feeRow"><div class="k">Admin fee (month 1)</div><div class="v" id="feeShown">&#8369;0.00</div></div>
+        <div class="stat"><div class="k">Effective rate</div><div class="v" id="effRate">0.00%</div></div>
+      </div>
+
+      <div class="bar-title">Where the repayment goes</div>
+      <div class="bar" id="bar" role="img" aria-label="Share of principal, interest and fees in total cost">
+        <span class="p" id="barP"></span><span class="i" id="barI"></span><span class="f" id="barF"></span>
+      </div>
+      <div class="legend">
+        <div><span class="sw" style="background:var(--principal)"></span>Principal <strong id="lgP"></strong></div>
+        <div><span class="sw" style="background:var(--interest)"></span>Interest <strong id="lgI"></strong></div>
+        <div id="lgFWrap"><span class="sw" style="background:var(--fee)"></span>Admin fee <strong id="lgF"></strong></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="copyBtn">Copy summary</button>
+        <span class="status" id="copyStatus" role="status"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment schedule picture modal -->
+<div class="modal" id="imageModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="image-title">
+    <div class="modal-head">
+      <h2 id="image-title">Payment schedule</h2>
+      <button type="button" class="close-btn" data-close aria-label="Close payment schedule">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="img-preview">
+        <img id="scheduleImg" alt="Payment schedule">
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="saveImgBtn">Save picture</button>
+        <button type="button" class="btn primary" id="shareImgBtn" hidden>Share</button>
+      </div>
+      <span class="status" id="imgStatus" role="status"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Start over confirmation -->
+<div class="modal small" id="confirmModal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="modal-body">
+      <h2 id="confirm-title" class="confirm-title">Start over?</h2>
+      <p id="confirm-text" class="confirm-text">Are you sure you want to start over? Everything you entered will go back to the defaults.</p>
+      <div class="actions">
+        <button type="button" class="btn" data-close data-focus>Cancel</button>
+        <button type="button" class="btn danger solid" id="confirmReset">Yes, start over</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script src="script.js"></script>
 </body>

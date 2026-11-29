@@ -3,20 +3,26 @@
   var method = "flat";
   var lastText = "";
   var lastData = null;
-  var imageShown = false;
+  var feeChip = false;    // the quick ₱50 button
+  var DEFAULT_FEE = 50;
+  var customTerm = false;
+  var loanChip = 10000;   // value of the quick-pick button, null once the user types their own
+  var rateChip = 7;
+  var DEFAULT_LOAN = 10000, DEFAULT_RATE = 7;
 
   var fmt = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", minimumFractionDigits: 2 });
   function money(n) { return fmt.format(n); }
   function r2(n) { return Math.round(n * 100) / 100; }
   function pct(n) { return n.toFixed(2) + "%"; }
+  function shortMoney(n) {
+    return isNaN(n) ? "-" : "₱" + n.toLocaleString("en-PH", { maximumFractionDigits: 2 });
+  }
 
-  // Default start date: today
-  (function setDefaultDate() {
-    var d = new Date();
-    var m = String(d.getMonth() + 1).padStart(2, "0");
-    var day = String(d.getDate()).padStart(2, "0");
-    $("startDate").value = d.getFullYear() + "-" + m + "-" + day;
-  })();
+  function todayISO() {
+    var t = new Date();
+    return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+  }
+  $("startDate").value = todayISO();
 
   function addMonths(isoDate, n) {
     var p = isoDate.split("-");
@@ -86,41 +92,87 @@
     return (lo + hi) / 2;
   }
 
+  function currentLoan() { return loanChip !== null ? loanChip : parseFloat($("loanAmount").value); }
+  function currentRate() { return rateChip !== null ? rateChip : parseFloat($("interestRate").value); }
+
+  // ---------- Collapsible steps ----------
+  var visited = { 1: true };
+  function setOpen(n, open) {
+    $("step" + n).classList.toggle("is-open", open);
+    $("head" + n).setAttribute("aria-expanded", String(open));
+    $("step" + n + "Body").hidden = !open;
+    if (open) visited[n] = true;
+  }
+  function commit(n) {
+    setOpen(n, false);
+    if (n < 4 && !visited[n + 1]) setOpen(n + 1, true);
+  }
+  function commitIfValid(n, delay) {
+    var run = function () { if (!$("error").textContent) commit(n); };
+    if (delay) setTimeout(run, delay); else run();
+  }
+  [1, 2, 3, 4].forEach(function (n) {
+    $("head" + n).addEventListener("click", function () {
+      setOpen(n, !$("step" + n).classList.contains("is-open"));
+    });
+  });
+
+  function updateHeads(loan, months, rate, d) {
+    $("val1").textContent = shortMoney(loan);
+    $("val2").textContent = isNaN(months) ? "-" : months + (months === 1 ? " month" : " months");
+    $("val3").textContent = isNaN(rate) ? "-" : rate + "% / month";
+    var label = "-";
+    if (d) {
+      var p = d.split("-");
+      label = d === todayISO() ? "Today" : dateFmt.format(new Date(+p[0], +p[1] - 1, +p[2]));
+    }
+    $("val4").textContent = label;
+    $("loanChip").setAttribute("aria-pressed", String(loanChip !== null));
+    document.querySelectorAll("#ratePresets button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(rateChip !== null && +b.dataset.rate === rateChip));
+    });
+    $("todayBtn").setAttribute("aria-pressed", String(d === todayISO()));
+  }
+
   function showError(msg) {
     $("error").textContent = msg;
-    ["loanAmount", "months", "interestRate", "feeRate"].forEach(function (id) {
+    ["loanAmount", "months", "interestRate", "feeAmount"].forEach(function (id) {
       $(id).removeAttribute("aria-invalid");
     });
+  }
+
+  function setActionsEnabled(on) {
+    ["dock", "genBorrowerBtn", "genImgBtn"].forEach(function (id) { $(id).disabled = !on; });
   }
 
   function clearResults() {
     $("monthlyPayment").textContent = money(0);
     $("totalInterest").textContent = money(0);
     $("totalPayment").textContent = money(0);
-    $("netProceeds").textContent = money(0);
+    $("feeShown").textContent = money(0);
     $("effRate").textContent = pct(0);
     $("termSub").textContent = "";
-    $("scheduleBody").innerHTML = "";
-    $("scheduleFoot").innerHTML = "";
     $("barP").style.width = "0"; $("barI").style.width = "0"; $("barF").style.width = "0";
     $("lgP").textContent = ""; $("lgI").textContent = ""; $("lgF").textContent = "";
     lastText = "";
     lastData = null;
-    if (imageShown) { $("imgPreview").hidden = true; $("saveImgBtn").hidden = true; imageShown = false; }
+    setActionsEnabled(false);
   }
 
   function calculate() {
-    var loan = parseFloat($("loanAmount").value);
+    var loan = currentLoan();
     var months = parseInt($("months").value, 10);
-    var rate = parseFloat($("interestRate").value);
-    var feePct = parseFloat($("feeRate").value);
-    if (isNaN(feePct)) feePct = 0;
+    var rate = currentRate();
+    var feeIn = currentFee();
+    var d = $("startDate").value;
+    updateHeads(loan, months, rate, d);
 
     var msg = "", bad = null;
     if (isNaN(loan) || loan <= 0) { msg = "Enter a loan amount greater than 0."; bad = "loanAmount"; }
     else if (isNaN(months) || months < 1 || months > 120) { msg = "Enter a term between 1 and 120 months."; bad = "months"; }
     else if (isNaN(rate) || rate < 0) { msg = "Enter an interest rate of 0 or more."; bad = "interestRate"; }
-    else if (feePct < 0 || feePct >= 100) { msg = "Enter a processing fee between 0 and 99.9%."; bad = "feeRate"; }
+    else if (!d) { msg = "Pick a start date."; bad = "startDate"; }
+    else if (feeIn < 0 || feeIn >= loan) { msg = "The admin fee must be 0 or more, and less than the loan."; bad = "feeAmount"; }
 
     if (msg) {
       clearResults();
@@ -129,9 +181,16 @@
       return;
     }
     showError("");
+    setActionsEnabled(true);
 
     var mr = rate / 100;
     var rows = buildSchedule(loan, months, mr, method);
+    var fee = r2(feeIn);
+    var regularPay = rows[0].payment;
+    var samePay = rows.every(function (r) { return Math.abs(r.payment - regularPay) < 0.011; });
+    var lastPay = rows[rows.length - 1].payment;
+    // The admin fee is charged once, with the first month's payment
+    if (fee > 0) { rows[0].payment = r2(rows[0].payment + fee); rows[0].fee = fee; }
 
     var totalInterest = 0, totalPayment = 0, totalPrincipal = 0;
     rows.forEach(function (r) {
@@ -139,21 +198,18 @@
     });
     totalInterest = r2(totalInterest); totalPayment = r2(totalPayment); totalPrincipal = r2(totalPrincipal);
 
-    var fee = r2(loan * feePct / 100);
-    var net = r2(loan - fee);
-    var firstPay = rows[0].payment;
-    var samePay = rows.every(function (r) { return Math.abs(r.payment - firstPay) < 0.011; });
-    var eff = effectiveRate(net, rows) * 100;
+    var firstPay = regularPay;
+    var eff = effectiveRate(loan, rows) * 100;
 
     $("monthlyPayment").textContent = money(firstPay);
     $("termSub").textContent = samePay ? ("for " + months + (months === 1 ? " month" : " months")) :
-      ("for " + months + " months (last payment " + money(rows[rows.length - 1].payment) + ")");
+      ("for " + months + " months (last payment " + money(lastPay) + ")");
     $("totalInterest").textContent = money(totalInterest);
     $("totalPayment").textContent = money(totalPayment);
-    $("netProceeds").textContent = money(net);
+    $("feeShown").textContent = money(fee);
+    $("feeRow").style.display = fee > 0 ? "" : "none";
     $("effRate").textContent = pct(eff) + " / mo";
 
-    // Bar: principal, interest and fee as shares of total cost to borrower
     var cost = totalPrincipal + totalInterest + fee;
     var wp = cost ? totalPrincipal / cost * 100 : 0;
     var wi = cost ? totalInterest / cost * 100 : 0;
@@ -168,83 +224,106 @@
     $("barF").style.display = fee > 0 ? "" : "none";
 
     var methodName = method === "flat" ? "flat rate" : "reducing balance";
-    var html = "A loan of <strong>" + money(loan) + "</strong> over <strong>" + months +
-      (months === 1 ? " month" : " months") + "</strong> at <strong>" + rate + "% per month</strong> (" + methodName + ") " +
-      "costs <strong>" + money(totalInterest) + "</strong> in interest. The borrower repays <strong>" + money(totalPayment) + "</strong> in total";
-    if (fee > 0) html += " and receives <strong>" + money(net) + "</strong> after the " + feePct + "% fee";
-    html += ". Measured against the amount actually released, the true cost is <strong>" + pct(eff) + " per month</strong>.";
-
-    var d = $("startDate").value;
     var offset = parseInt($("firstPay").value, 10) || 0;
-    var body = $("scheduleBody");
-    body.innerHTML = "";
-    rows.forEach(function (r) {
-      var tr = document.createElement("tr");
-      var due = d ? dateFmt.format(addMonths(d, r.n - 1 + offset)) : "-";
-      tr.innerHTML = '<td data-label="Month">' + r.n + '</td><td data-label="Due date">' + due +
-        '</td><td data-label="Payment">' + money(r.payment) + '</td><td data-label="Interest">' +
-        money(r.interest) + '</td><td data-label="Principal">' + money(r.principal) +
-        '</td><td data-label="Balance">' + money(r.balance) + '</td>';
-      body.appendChild(tr);
-    });
-    $("scheduleFoot").innerHTML = '<tr><td data-label="Total">Total</td><td></td><td data-label="Payment">' + money(totalPayment) +
-      '</td><td data-label="Interest">' + money(totalInterest) + '</td><td data-label="Principal">' +
-      money(totalPrincipal) + '</td><td></td></tr>';
 
     lastData = {
       loan: loan, months: months, rate: rate, methodName: methodName, rows: rows,
       totalInterest: totalInterest, totalPayment: totalPayment, totalPrincipal: totalPrincipal,
-      fee: fee, net: net, eff: eff, firstPay: firstPay, startDate: d, offset: offset
+      fee: fee, eff: eff, firstPay: firstPay, startDate: d, offset: offset
     };
-    if (imageShown) renderImage();
 
     lastText = "Loan: " + money(loan) + " for " + months + " months at " + rate + "% per month (" + methodName + ")\n" +
       "Monthly payment: " + money(firstPay) + "\n" +
       "Total interest: " + money(totalInterest) + "\n" +
       "Total repayment: " + money(totalPayment) +
-      (fee > 0 ? "\nProcessing fee: " + money(fee) + "\nAmount released: " + money(net) : "") +
+      (fee > 0 ? "\nAdmin fee (one-time, added to month 1): " + money(fee) : "") +
       "\nEffective rate: " + pct(eff) + " per month";
   }
 
-  function setMethodHint() {}
-
-  (function buildMonthSelect() {
-    var sel = $("monthSelect");
-    var o = document.createElement("option");
-    o.value = ""; o.textContent = "Custom"; sel.appendChild(o);
-    for (var i = 1; i <= 60; i++) {
-      var op = document.createElement("option");
-      op.value = String(i); op.textContent = i + (i === 1 ? " month" : " months");
-      sel.appendChild(op);
-    }
-  })();
-
-  $("monthSelect").addEventListener("change", function () {
-    if (!this.value) { $("months").focus(); return; }
-    $("months").value = this.value;
-    syncPresets();
+  // ---------- Step 1: loan ----------
+  $("loanChip").addEventListener("click", function () {
+    loanChip = DEFAULT_LOAN;
+    $("loanAmount").value = "";
     calculate();
+    commit(1);
   });
+  $("loanAmount").addEventListener("input", function () { loanChip = null; calculate(); });
 
+  // ---------- Step 2: months ----------
   function syncPresets() {
     var m = parseInt($("months").value, 10);
-    $("monthSelect").value = (m >= 1 && m <= 60) ? String(m) : "";
-    var isPreset = false;
-    document.querySelectorAll("#termPresets button").forEach(function (b) {
-      var on = +b.dataset.months === m;
-      if (on) isPreset = true;
+    var presetHit = false;
+    document.querySelectorAll("#termPresets button[data-months]").forEach(function (b) {
+      var on = !customTerm && +b.dataset.months === m;
+      if (on) presetHit = true;
       b.setAttribute("aria-pressed", String(on));
     });
-    $("months").classList.toggle("custom-active", !isPreset && !isNaN(m));
+    if (!presetHit) customTerm = true;
+    $("customTermBtn").setAttribute("aria-pressed", String(customTerm));
+    $("customTermWrap").hidden = !customTerm;
   }
-
-  document.querySelectorAll("#termPresets button").forEach(function (b) {
+  document.querySelectorAll("#termPresets button[data-months]").forEach(function (b) {
     b.addEventListener("click", function () {
+      customTerm = false;
       $("months").value = b.dataset.months;
       syncPresets();
       calculate();
+      commit(2);
     });
   });
+  $("customTermBtn").addEventListener("click", function () {
+    customTerm = true;
+    syncPresets();
+    $("months").focus();
+    $("months").select();
+  });
+  $("months").addEventListener("input", function () { calculate(); });
+
+  // ---------- Step 3: rate ----------
+  document.querySelectorAll("#ratePresets button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      rateChip = +b.dataset.rate;
+      $("interestRate").value = "";
+      calculate();
+      commit(3);
+    });
+  });
+  $("interestRate").addEventListener("input", function () { rateChip = null; calculate(); });
+
+  // ---------- Step 4: date ----------
+  $("todayBtn").addEventListener("click", function () {
+    $("startDate").value = todayISO();
+    calculate();
+    commit(4);
+  });
+  $("startDate").addEventListener("input", calculate);
+
+  // Typed values close their step on Enter, or shortly after the field loses focus
+  [["loanAmount", 1], ["months", 2], ["interestRate", 3], ["startDate", 4]].forEach(function (p) {
+    $(p[0]).addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); this.blur(); commitIfValid(p[1], 0); }
+    });
+    $(p[0]).addEventListener("change", function () {
+      if (this.value !== "") commitIfValid(p[1], 250);
+    });
+  });
+
+  $("firstPay").addEventListener("change", calculate);
+
+  // ---------- Options ----------
+  function currentFee() {
+    if (feeChip) return DEFAULT_FEE;
+    var v = parseFloat($("feeAmount").value);
+    return isNaN(v) ? 0 : v;
+  }
+  function syncFeeChip() { $("feeChip").setAttribute("aria-pressed", String(feeChip)); }
+  $("feeChip").addEventListener("click", function () {
+    feeChip = !feeChip;
+    if (feeChip) $("feeAmount").value = "";
+    syncFeeChip();
+    calculate();
+  });
+  $("feeAmount").addEventListener("input", function () { feeChip = false; syncFeeChip(); calculate(); });
 
   document.querySelectorAll("#methodToggle button").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -252,18 +331,11 @@
       document.querySelectorAll("#methodToggle button").forEach(function (x) {
         x.setAttribute("aria-pressed", String(x === b));
       });
-      setMethodHint();
       calculate();
     });
   });
 
-  ["loanAmount", "months", "interestRate", "feeRate", "startDate", "firstPay"].forEach(function (id) {
-    $(id).addEventListener("input", function () {
-      if (id === "months") syncPresets();
-      calculate();
-    });
-  });
-
+  // ---------- Copy summary ----------
   $("copyBtn").addEventListener("click", function () {
     var status = $("copyStatus");
     if (!lastText) { status.textContent = "Nothing to copy yet."; return; }
@@ -290,11 +362,44 @@
     } catch (e) { fallback(); }
   });
 
+  // ---------- Modals ----------
+  var stack = [];
+  function openModal(el, from) {
+    el._opener = from || null;
+    el.hidden = false;
+    document.body.classList.add("modal-open");
+    stack.push(el);
+    var card = el.querySelector(".modal-card");
+    card.scrollTop = 0;
+    (el.querySelector("[data-focus]") || el.querySelector(".close-btn")).focus();
+  }
+  function closeModal(el) {
+    el.hidden = true;
+    stack = stack.filter(function (x) { return x !== el; });
+    if (!stack.length) document.body.classList.remove("modal-open");
+    if (el._opener && el._opener.focus) el._opener.focus();
+  }
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest && e.target.closest("[data-close]");
+    if (c) closeModal(c.closest(".modal"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!stack.length) return;
+    var top = stack[stack.length - 1];
+    if (e.key === "Escape") { closeModal(top); return; }
+    if (e.key === "Tab") {   // keep focus inside the dialog
+      var f = top.querySelectorAll("button:not([hidden]):not([disabled])");
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  $("dock").addEventListener("click", function () { openModal($("summaryModal"), $("dock")); });
 
-  // ---------- Schedule image ----------
+  // ---------- Schedule picture ----------
   var canvas = document.createElement("canvas");
   var downloadsApi = null;
-
   var imageMode = "lender";
 
   function drawSchedule(mode) {
@@ -324,6 +429,7 @@
         "Loan amount " + money(d.loan) + "   |   Term " + d.months + (d.months === 1 ? " month" : " months"),
         "Interest rate " + d.rate + "% per month   |   Monthly payment " + money(d.firstPay)
       ];
+      if (d.fee > 0) lines.push("Admin Fee (one-time) " + money(d.fee) + " is included in month 1");
     } else {
       lines = [
         "Loan " + money(d.loan) + " for " + d.months + (d.months === 1 ? " month" : " months") +
@@ -331,7 +437,8 @@
         "Monthly payment " + money(d.firstPay) + "   |   Total interest " + money(d.totalInterest) +
           "   |   Total repayment " + money(d.totalPayment)
       ];
-      if (d.fee > 0) lines.push("Processing fee " + money(d.fee) + "   |   Amount released " + money(d.net));
+      if (d.fee > 0) lines.push("Admin Fee (one-time) " + money(d.fee) + " is included in the month 1 payment");
+      lines.push("Effective rate " + pct(d.eff) + " per month");
     }
     var topH = 56 + 32 * lines.length + 20;
     var H = pad + topH + headH + rowH * d.rows.length + rowH + pad + 24;
@@ -410,26 +517,49 @@
   }
 
   function renderImage() {
-    if (!drawSchedule(imageMode)) { $("imgStatus").textContent = "Enter valid loan details first."; return; }
+    if (!drawSchedule(imageMode)) return false;
     $("scheduleImg").src = canvas.toDataURL("image/png");
     $("scheduleImg").alt = imageMode === "borrower"
       ? "Borrower payment schedule showing month, due date and payment"
-      : "Payment schedule with a blank status column";
-    $("imgPreview").hidden = false;
-    imageShown = true;
+      : "Private payment schedule with a blank status column";
+    $("image-title").textContent = imageMode === "borrower" ? "Borrower copy" : "Private copy";
     $("imgStatus").textContent = "";
-    $("saveImgBtn").hidden = false;
+    $("shareImgBtn").hidden = !canShareFiles();
+    return true;
   }
 
-  function generate(mode) {
+  function canShareFiles() {
+    try {
+      if (!navigator.share || !navigator.canShare || typeof File !== "function") return false;
+      return navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] });
+    } catch (e) { return false; }
+  }
+
+  function generate(mode, from) {
     imageMode = mode;
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(renderImage, renderImage);
-    } else { renderImage(); }
+    var go = function () { if (renderImage()) openModal($("imageModal"), from); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go, go);
+    else go();
   }
+  $("genImgBtn").addEventListener("click", function () { generate("lender", this); });
+  $("genBorrowerBtn").addEventListener("click", function () { generate("borrower", this); });
 
-  $("genImgBtn").addEventListener("click", function () { generate("lender"); });
-  $("genBorrowerBtn").addEventListener("click", function () { generate("borrower"); });
+  $("shareImgBtn").addEventListener("click", function () {
+    var st = $("imgStatus");
+    if (!lastData) return;
+    drawSchedule(imageMode);
+    canvas.toBlob(function (blob) {
+      if (!blob) { st.textContent = "Could not create the image."; return; }
+      var name = imageMode === "borrower" ? "payment-schedule-borrower.png" : "payment-schedule.png";
+      var file = new File([blob], name, { type: "image/png" });
+      navigator.share({ files: [file], title: "Payment schedule" }).then(function () {
+        st.textContent = "";
+      }, function (err) {
+        if (err && err.name === "AbortError") return;
+        st.textContent = "Sharing is not available here. Use Save picture instead.";
+      });
+    }, "image/png");
+  });
 
   $("saveImgBtn").addEventListener("click", function () {
     var st = $("imgStatus");
@@ -464,61 +594,37 @@
   (function () {
     try {
       if (window.claude && typeof window.claude.use === "function") {
-        window.claude.use("downloads").then(function (api) {
-          downloadsApi = api || null;
-          if (imageShown) renderImage();
-        }, function () {});
+        window.claude.use("downloads").then(function (api) { downloadsApi = api || null; }, function () {});
       }
     } catch (e) {}
   })();
 
-  function todayISO() {
-    var t = new Date();
-    return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
-  }
-
-  $("resetBtn").addEventListener("click", function () {
-    $("loanAmount").value = "23000";
-    $("months").value = "3";
-    $("interestRate").value = "5.73";
-    $("feeRate").value = "0";
+  // ---------- Start over (with confirmation) ----------
+  $("resetBtn").addEventListener("click", function () { openModal($("confirmModal"), this); });
+  $("confirmReset").addEventListener("click", function () {
+    var m = $("confirmModal");
+    m._opener = null;
+    closeModal(m);
+    loanChip = DEFAULT_LOAN; $("loanAmount").value = "";
+    rateChip = DEFAULT_RATE; $("interestRate").value = "";
+    $("months").value = "3"; customTerm = false;
     $("startDate").value = todayISO();
     $("firstPay").value = "1";
+    feeChip = false; $("feeAmount").value = ""; syncFeeChip();
     method = "flat";
     document.querySelectorAll("#methodToggle button").forEach(function (x) {
       x.setAttribute("aria-pressed", String(x.dataset.method === "flat"));
     });
-    setMethodHint();
+    visited = { 1: true };
+    [1, 2, 3, 4].forEach(function (n) { setOpen(n, n === 1); });
+    visited = { 1: true };
     syncPresets();
     calculate();
-    $("loanAmount").focus();
+    window.scrollTo({ top: 0 });
   });
 
-  setMethodHint();
   syncPresets();
   calculate();
-})();
-
-// ---------- Phone/tablet shortcut bar (display only) ----------
-(function () {
-  var dock = document.getElementById("dock");
-  var src = document.getElementById("monthlyPayment");
-  var out = document.getElementById("dockPay");
-  var summary = document.getElementById("summary");
-  if (!dock || !src || !out) return;
-
-  function mirror() { out.textContent = src.textContent; }
-  mirror();
-  if (window.MutationObserver) {
-    new MutationObserver(mirror).observe(src, { childList: true, characterData: true, subtree: true });
-  }
-
-  // Hide the bar while the summary itself is on screen
-  if (summary && window.IntersectionObserver) {
-    new IntersectionObserver(function (entries) {
-      dock.classList.toggle("is-hidden", entries[0].isIntersecting);
-    }, { threshold: 0.25 }).observe(summary);
-  }
 })();
 
 // ---------- Light / dark switch (appearance only) ----------
