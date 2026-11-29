@@ -11,7 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<script>
+/* Always fetch the newest CSS/JS so a browser cache can never mix old files with a new page */
+var ASSET_V = Date.now();
+document.write('<link rel="stylesheet" href="styles.css?v=' + ASSET_V + '">');
+</script>
 </head>
 <body>
 <div class="page">
@@ -229,6 +233,6 @@
   </div>
 </div>
 
-<script src="script.js"></script>
+<script>document.write('<script src="script.js?v=' + ASSET_V + '"><\/script>');</script>
 </body>
 </html>
