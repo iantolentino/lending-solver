@@ -527,7 +527,17 @@ body.modal-open .dock { display: none; }
 .step.is-open .step-head { background: transparent; border-color: transparent; padding-left: 0; padding-right: 0; }
 .step.is-open .step-head .val { display: none; }
 .step.is-open .step-head .chev { transform: rotate(-135deg); margin-bottom: -3px; }
-.step-body { padding-top: 6px; }
+.step-body {
+  display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows .28s ease, opacity .2s ease, visibility 0s linear .28s;
+}
+.step.is-open .step-body {
+  grid-template-rows: 1fr; opacity: 1; visibility: visible;
+  transition: grid-template-rows .28s ease, opacity .25s ease .05s, visibility 0s;
+}
+.step-inner { min-height: 0; overflow: hidden; padding: 0 4px; margin: 0 -4px; }
+.step-inner > :first-child { margin-top: 6px; }
+.step-inner > :last-child { margin-bottom: 4px; }
 
 .quick { display: flex; gap: 10px; align-items: stretch; }
 .quick .grow { flex: 1; min-width: 0; }

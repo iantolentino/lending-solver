@@ -100,7 +100,8 @@
   function setOpen(n, open) {
     $("step" + n).classList.toggle("is-open", open);
     $("head" + n).setAttribute("aria-expanded", String(open));
-    $("step" + n + "Body").hidden = !open;
+    $("step" + n + "Body").setAttribute("aria-hidden", String(!open));
+    $("step" + n + "Body").inert = !open;
     if (open) visited[n] = true;
   }
   function commit(n) {
